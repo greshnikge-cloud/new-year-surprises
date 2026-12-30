@@ -8,7 +8,7 @@
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 40%,#0f3460 100%);font:20px/1.6 Georgia,serif;padding:20px;box-sizing:border-box}
 .card{background:rgba(255,250,240,0.95);color:#222;max-width:440px;width:100%;padding:40px 24px;border-radius:60px 60px 20px 20px;text-align:center;border-bottom:10px solid #ffd166;box-shadow:0 10px 40px rgba(0,0,0,0.4)}
 h1{font-size:1.6rem;color:#7a2e4d}
-button,a,textarea,input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:2px solid #7a2e4d;border-radius:12px;background:none;color:#222;font:inherit;text-decoration:none}
+button,a,textarea{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:2px solid #7a2e4d;border-radius:12px;background:none;color:#222;font:inherit;text-decoration:none}
 button:active{background:#7a2e4d;color:#fff}
 .hidden{display:none}
 </style>
@@ -22,14 +22,8 @@ button:active{background:#7a2e4d;color:#fff}
   <button onclick="start('tetya')">Тётя</button>
   <button onclick="start('dyadya')">Дядя</button>
 </div>
-<div id="passScreen" class="card hidden">
-  <h1>Введите пароль</h1>
-  <input id="passInput" type="password" placeholder="ДДММГГГГ">
-  <button onclick="checkPass()">Открыть</button>
-</div>
 <div id="quiz" class="card hidden"></div>
 <script>
-const PASS = "03052012";
 const VK = "id1119431237";
 let current = null;
 let i = 0;
@@ -100,19 +94,9 @@ const quizzes = {
 function start(who) {
   current = quizzes[who];
   document.getElementById("chooser").classList.add("hidden");
-  document.getElementById("passScreen").classList.remove("hidden");
-}
-function checkPass() {
-  const input = document.getElementById("passInput");
-  if (input.value.trim() === PASS) {
-    document.getElementById("passScreen").classList.add("hidden");
-    document.getElementById("quiz").classList.remove("hidden");
-    i = 0; a.length = 0;
-    draw();
-  } else {
-    input.value = "";
-    input.placeholder = "Неверный пароль";
-  }
+  document.getElementById("quiz").classList.remove("hidden");
+  i = 0; a.length = 0;
+  draw();
 }
 function draw() {
   const m = document.getElementById("quiz");
@@ -145,16 +129,24 @@ function next(v) { a.push(v); i++; draw(); }
 function send() {
   const m = document.getElementById("quiz");
   const text = "Ответы:\n" + current.q.map((q,k) => q[0] + " — " + a[k]).join("\n");
-  m.innerHTML += `<p>Нажми кнопку, потом вставь текст в сообщение и отправь мне:</p>`;
+  m.innerHTML += `<p>Отправь мне ответы:</p>`;
   const t = document.createElement("textarea");
-  t.value = text; t.rows = 8; t.readOnly = true;
+  t.value = text; t.rows = 6; t.readOnly = true;
   m.appendChild(t);
-  const l = document.createElement("a");
-  l.textContent = "Скопировать и открыть ВК";
-  l.href = "https://vk.me/" + VK;
-  l.target = "_blank";
-  l.onclick = () => { t.select(); document.execCommand("copy"); };
-  m.appendChild(l);
+  const b = document.createElement("button");
+  b.textContent = "Отправить в ВК";
+  b.onclick = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ text: text });
+      } catch(e) {}
+    } else {
+      t.select();
+      document.execCommand("copy");
+      window.open("https://vk.me/" + VK, "_blank");
+    }
+  };
+  m.appendChild(b);
 }
 </script>
 </body>
