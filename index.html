@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новогодние сюрпризы</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 40%,#0f3460 100%);font:20px/1.6 Georgia,serif;padding:20px;box-sizing:border-box}
+.card{background:rgba(255,250,240,0.95);color:#222;max-width:440px;width:100%;padding:40px 24px;border-radius:60px 60px 20px 20px;text-align:center;border-bottom:10px solid #ffd166;box-shadow:0 10px 40px rgba(0,0,0,0.4)}
+h1{font-size:1.6rem;color:#7a2e4d}
+button,a,textarea,input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:2px solid #7a2e4d;border-radius:12px;background:none;color:#222;font:inherit;text-decoration:none}
+button:active{background:#7a2e4d;color:#fff}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="chooser" class="card">
+  <h1>Кому сюрприз?</h1>
+  <button onclick="start('babushka')">Бабушка</button>
+  <button onclick="start('papa')">Папа</button>
+  <button onclick="start('mama')">Мама</button>
+  <button onclick="start('tetya')">Тётя</button>
+  <button onclick="start('dyadya')">Дядя</button>
+</div>
+<div id="passScreen" class="card hidden">
+  <h1>Введите пароль</h1>
+  <input id="passInput" type="password" placeholder="ДДММГГГГ">
+  <button onclick="checkPass()">Открыть</button>
+</div>
+<div id="quiz" class="card hidden"></div>
+<script>
+const PASS = "03052012";
+const VK = "id1119431237";
+let current = null;
+let i = 0;
+const a = [];
+const quizzes = {
+  babushka: {
+    title: "Дорогая бабушка!",
+    msg: "С Новым 2027 годом! Спасибо тебе за заботу и доброту. Пусть в этом году будет много радости, тепла и вкусных пирогов. Обнимаю!",
+    sign: "С Новым годом! Твой любимый внук.",
+    q: [
+      ["Как часто я помогаю по дому?", ["Очень редко", "Редко", "В целом не помогаю"], false],
+      ["Помнишь, в 5 классе я приезжал к тебе каждую пятницу? Как долго это было?", ["Около 2 месяцев", "Около 3 месяцев"], true],
+      ["Какой твой любимый новогодний фильм?", ["Ирония судьбы", "Один дома", "Карнавальная ночь", "Свой вариант"], true],
+      ["Что ты больше всего любишь в Новый год?", ["Готовить", "Наряжать ёлку", "Дарить подарки", "Просто быть с семьёй"], true],
+      ["Что бы ты хотела, чтобы во мне изменилось в 2027 году?", [], true]
+    ]
+  },
+  papa: {
+    title: "Дорогой папа!",
+    msg: "Пап, я знаю, как часто мы с тобой ругаемся, но запомни: для меня ты самый любимый и единственный папа в мире. Я не могу сказать это в жизни, но могу написать текстом. Сам знаешь, не люблю обниматься и всё такое.",
+    sign: "С Новым годом! Твой любимый сын.",
+    q: [
+      ["Как часто мы с тобой ругаемся?", ["1 раз в день", "2 раза в день"], true],
+      ["Какой подарок ты больше всего хотел бы на Новый год?", ["Что-то полезное", "Просто чтобы все были дома", "Свой вариант"], true],
+      ["Какое новогоднее блюдо тебе нравится больше всего?", ["Оливье", "Мандарины", "Мясо", "Всё сразу"], true],
+      ["Что бы ты хотел, чтобы во мне изменилось в 2027 году?", [], true]
+    ]
+  },
+  mama: {
+    title: "Милая мама!",
+    msg: "С Новым 2027 годом! Спасибо, что ты у меня есть. Пусть в этом году будет много радости, спокойствия и тёплых вечеров. Обнимаю!",
+    sign: "С Новым годом! Твой любимый сын.",
+    q: [
+      ["Моё любимое занятие?", ["Играть в компьютер", "Читать уроки"], true],
+      ["Во сколько я ложусь спать?", ["В 9 утра", "В 10 вечера", "Когда захочу"], false],
+      ["Какой твой идеальный Новый год?", ["Тихий семейный", "С гостями и весельем", "На природе", "Свой вариант"], true],
+      ["Что ты хочешь загадать на Новый год?", [], true],
+      ["Что бы ты хотела, чтобы во мне изменилось в 2027 году?", [], true]
+    ]
+  },
+  tetya: {
+    title: "Дорогая тётя!",
+    msg: "С Новым 2027 годом! Как здорово, что ты у нас есть. Пусть в этом году будет много радости, улыбок и тёплых встреч. Обнимаю!",
+    sign: "С Новым годом! Твой любимый племянник.",
+    q: [
+      ["Как часто мы переписываемся?", ["Когда пишешь ты", "Когда пишу я"], true],
+      ["Как часто ты меня поддерживаешь?", [], true],
+      ["Какой твой любимый момент Нового года?", ["Бой курантов", "Праздничный стол", "Подарки", "Свой вариант"], true],
+      ["Что ты хочешь пожелать себе на 2027 год?", [], true],
+      ["Что бы ты хотела, чтобы во мне изменилось в 2027 году?", [], true]
+    ]
+  },
+  dyadya: {
+    title: "Дорогой дядя!",
+    msg: "С Новым 2027 годом! Как здорово, что ты у нас есть. Пусть в этом году будет много радости, хороших игр и тёплых встреч. Обнимаю!",
+    sign: "С Новым годом! Твой любимый племянник.",
+    q: [
+      ["В какую игру мы играем, если ты приходишь в гости?", ["Дурак онлайн", "Танки"], true],
+      ["Поддерживаешь ли ты то, что я курю подики?", [], true],
+      ["Какое блюдо на новогоднем столе главное?", ["Оливье", "Селёдка под шубой", "Мясо или шашлык"], true],
+      ["Что ты делаешь под бой курантов?", ["Загадываю желание", "Открываю шампанское", "Всех поздравляю"], true],
+      ["Какой подарок самый лучший?", ["Полезный", "Сделанный своими руками", "Главное, внимание"], true],
+      ["Как лучше провести 1 января?", ["Выспаться", "Доесть салаты", "Пойти гулять"], true],
+      ["Что бы ты хотел, чтобы во мне изменилось в 2027 году?", [], true]
+    ]
+  }
+};
+function start(who) {
+  current = quizzes[who];
+  document.getElementById("chooser").classList.add("hidden");
+  document.getElementById("passScreen").classList.remove("hidden");
+}
+function checkPass() {
+  const input = document.getElementById("passInput");
+  if (input.value.trim() === PASS) {
+    document.getElementById("passScreen").classList.add("hidden");
+    document.getElementById("quiz").classList.remove("hidden");
+    i = 0; a.length = 0;
+    draw();
+  } else {
+    input.value = "";
+    input.placeholder = "Неверный пароль";
+  }
+}
+function draw() {
+  const m = document.getElementById("quiz");
+  m.innerHTML = "";
+  const Q = current.q;
+  if (i < Q.length) {
+    const [q, o, own] = Q[i];
+    m.innerHTML += `<h1>${q}</h1>`;
+    o.forEach(x => {
+      const b = document.createElement("button");
+      b.textContent = x;
+      b.onclick = () => next(x);
+      m.appendChild(b);
+    });
+    if (own) {
+      const t = document.createElement("textarea");
+      t.placeholder = "Свой вариант";
+      m.appendChild(t);
+      const b = document.createElement("button");
+      b.textContent = "Ответить";
+      b.onclick = () => { if (t.value.trim()) next(t.value.trim()); };
+      m.appendChild(b);
+    }
+  } else {
+    m.innerHTML = `<h1>${current.title}</h1><p>${current.msg}</p><p>${current.sign}</p>`;
+    send();
+  }
+}
+function next(v) { a.push(v); i++; draw(); }
+function send() {
+  const m = document.getElementById("quiz");
+  const text = "Ответы:\n" + current.q.map((q,k) => q[0] + " — " + a[k]).join("\n");
+  m.innerHTML += `<p>Нажми кнопку, потом вставь текст в сообщение и отправь мне:</p>`;
+  const t = document.createElement("textarea");
+  t.value = text; t.rows = 8; t.readOnly = true;
+  m.appendChild(t);
+  const l = document.createElement("a");
+  l.textContent = "Скопировать и открыть ВК";
+  l.href = "https://vk.me/" + VK;
+  l.target = "_blank";
+  l.onclick = () => { t.select(); document.execCommand("copy"); };
+  m.appendChild(l);
+}
+</script>
+</body>
+</html>
